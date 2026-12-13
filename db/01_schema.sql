@@ -4,8 +4,6 @@ USE cafeteria_pos;
 CREATE TABLE Cliente (
     idCliente INT AUTO_INCREMENT PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
-    Telefono VARCHAR(20),
-    Correo VARCHAR(100)
 );
 
 CREATE TABLE Empleado (

@@ -1,10 +1,10 @@
 USE cafeteria_pos;
 
 INSERT INTO Cliente (Nombre, Telefono, Correo) VALUES
-('Sofia Mendoza', '9511112233', 'sofia@ejemplo.com'),
-('Diego Hernandez', '9512223344', 'diego@ejemplo.com'),
-('Valeria Cruz', '9513334455', 'valeria@ejemplo.com'),
-('Mateo Ramirez', '9514445566', 'mateo@ejemplo.com');
+('Sofia Mendoza'),
+('Diego Hernandez'),
+('Valeria Cruz'),
+('Mateo Ramirez');
 
 INSERT INTO Empleado (Nombre, Rol) VALUES
 ('Camila Torres', 'Barista'),
