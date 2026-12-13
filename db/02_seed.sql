@@ -1,6 +1,6 @@
 USE cafeteria_pos;
 
-INSERT INTO Cliente (Nombre, Telefono, Correo) VALUES
+INSERT INTO Cliente (Nombre) VALUES
 ('Sofia Mendoza'),
 ('Diego Hernandez'),
 ('Valeria Cruz'),
