@@ -6,7 +6,9 @@ import pymysql
 from pymysql.cursors import DictCursor
 
 app = FastAPI(
-    title="API Cafeteria POS"
+    title="API Cafeteria POS",
+    description="API REST para gestion de base de datos de cafeteria (CRUD + 20 consultas clave)",
+    version="1.0.0",
 )
 
 DB_HOST = os.getenv("DB_HOST", "db")
@@ -26,7 +28,6 @@ def get_connection():
         cursorclass=DictCursor,
         autocommit=True,
     )
-
 
 class ProductoCreate(BaseModel):
     idCategoria: int
@@ -164,7 +165,7 @@ def eliminar_pedido(id_pedido: int):
     return {"eliminado": True, "idPedido": id_pedido}
 
 
-# --- 10 CONSULTAS CLAVE ---
+# --- 20 CONSULTAS CLAVE ---
 
 @app.get("/consultas/01-ventas-hoy")
 def consulta_01_ventas_hoy():
@@ -175,7 +176,6 @@ def consulta_01_ventas_hoy():
         WHERE DATE(Fecha_Pedido) = CURDATE() AND Estado = 'pagado'
         """
     )
-
 
 @app.get("/consultas/02-productos-mas-vendidos")
 def consulta_02_productos_mas_vendidos():
@@ -189,7 +189,6 @@ def consulta_02_productos_mas_vendidos():
         ORDER BY unidades_vendidas DESC
         """
     )
-
 
 @app.get("/consultas/03-ingresos-por-categoria")
 def consulta_03_ingresos_por_categoria():
@@ -205,7 +204,6 @@ def consulta_03_ingresos_por_categoria():
         """
     )
 
-
 @app.get("/consultas/04-stock-bajo")
 def consulta_04_stock_bajo(limite: int = 5):
     return run_query(
@@ -217,7 +215,6 @@ def consulta_04_stock_bajo(limite: int = 5):
         """,
         (limite,),
     )
-
 
 @app.get("/consultas/05-clientes-frecuentes")
 def consulta_05_clientes_frecuentes():
@@ -232,7 +229,6 @@ def consulta_05_clientes_frecuentes():
         """
     )
 
-
 @app.get("/consultas/06-rendimiento-empleados")
 def consulta_06_rendimiento_empleados():
     return run_query(
@@ -244,7 +240,6 @@ def consulta_06_rendimiento_empleados():
         ORDER BY monto_cobrado DESC
         """
     )
-
 
 @app.get("/consultas/07-historial-pedidos")
 def consulta_07_historial_pedidos():
@@ -260,7 +255,6 @@ def consulta_07_historial_pedidos():
         """
     )
 
-
 @app.get("/consultas/08-pedidos-pendientes-cancelados")
 def consulta_08_pedidos_pendientes_cancelados():
     return run_query(
@@ -271,7 +265,6 @@ def consulta_08_pedidos_pendientes_cancelados():
         ORDER BY Fecha_Pedido DESC
         """
     )
-
 
 @app.get("/consultas/09-productos-sin-ventas")
 def consulta_09_productos_sin_ventas():
@@ -285,7 +278,6 @@ def consulta_09_productos_sin_ventas():
         """
     )
 
-
 @app.get("/consultas/10-ticket-promedio")
 def consulta_10_ticket_promedio():
     return run_query(
@@ -296,3 +288,135 @@ def consulta_10_ticket_promedio():
         """
     )
 
+@app.get("/consultas/11-ventas-por-dia")
+def consulta_11_ventas_por_dia():
+    return run_query(
+        """
+        SELECT DATE(Fecha_Pedido) AS dia, COUNT(*) AS pedidos, SUM(Monto) AS total
+        FROM Pedido
+        WHERE Estado = 'pagado'
+        GROUP BY DATE(Fecha_Pedido)
+        ORDER BY dia DESC
+        """
+    )
+
+@app.get("/consultas/12-hora-pico")
+def consulta_12_hora_pico():
+    return run_query(
+        """
+        SELECT HOUR(Fecha_Pedido) AS hora, COUNT(*) AS pedidos
+        FROM Pedido
+        WHERE Estado = 'pagado'
+        GROUP BY HOUR(Fecha_Pedido)
+        ORDER BY pedidos DESC
+        """
+    )
+
+@app.get("/consultas/13-top-producto-por-categoria")
+def consulta_13_top_producto_por_categoria():
+    return run_query(
+        """
+        SELECT categoria, producto, unidades
+        FROM (
+            SELECT c.Nombre AS categoria, pr.Nombre AS producto, SUM(pe.Cantidad) AS unidades,
+                   RANK() OVER (PARTITION BY c.idCategoria ORDER BY SUM(pe.Cantidad) DESC) AS rk
+            FROM Pedido pe
+            JOIN Producto pr ON pe.idProducto = pr.idProducto
+            JOIN Categoria c ON pr.idCategoria = c.idCategoria
+            WHERE pe.Estado = 'pagado'
+            GROUP BY c.idCategoria, c.Nombre, pr.idProducto, pr.Nombre
+        ) t
+        WHERE rk = 1
+        """
+    )
+
+@app.get("/consultas/14-clientes-inactivos")
+def consulta_14_clientes_inactivos(dias: int = 7):
+    return run_query(
+        """
+        SELECT cl.idCliente, cl.Nombre, MAX(pe.Fecha_Pedido) AS ultima_compra
+        FROM Cliente cl
+        LEFT JOIN Pedido pe ON cl.idCliente = pe.idCliente AND pe.Estado = 'pagado'
+        GROUP BY cl.idCliente, cl.Nombre
+        HAVING ultima_compra IS NULL OR ultima_compra < NOW() - INTERVAL %s DAY
+        ORDER BY ultima_compra
+        """,
+        (dias,),
+    )
+
+@app.get("/consultas/15-productos-sobre-promedio")
+def consulta_15_productos_sobre_promedio():
+    return run_query(
+        """
+        SELECT Nombre, Precio
+        FROM Producto
+        WHERE Precio > (SELECT AVG(Precio) FROM Producto)
+        ORDER BY Precio DESC
+        """
+    )
+
+@app.get("/consultas/16-valor-inventario")
+def consulta_16_valor_inventario():
+    return run_query(
+        """
+        SELECT c.Nombre AS categoria, SUM(p.Stock) AS piezas, SUM(p.Precio * p.Stock) AS valor_inventario
+        FROM Categoria c
+        JOIN Producto p ON c.idCategoria = p.idCategoria
+        GROUP BY c.idCategoria, c.Nombre
+        ORDER BY valor_inventario DESC
+        """
+    )
+
+@app.get("/consultas/17-cancelaciones-por-empleado")
+def consulta_17_cancelaciones_por_empleado():
+    return run_query(
+        """
+        SELECT e.Nombre, COUNT(pe.idPedido) AS total,
+               SUM(pe.Estado = 'cancelado') AS cancelados,
+               ROUND(100 * SUM(pe.Estado = 'cancelado') / COUNT(pe.idPedido), 1) AS pct_cancelados
+        FROM Empleado e
+        JOIN Pedido pe ON e.idEmpleado = pe.idEmpleado
+        GROUP BY e.idEmpleado, e.Nombre
+        ORDER BY pct_cancelados DESC
+        """
+    )
+
+@app.get("/consultas/18-comparativo-semanal")
+def consulta_18_comparativo_semanal():
+    return run_query(
+        """
+        SELECT
+          SUM(CASE WHEN Fecha_Pedido >= NOW() - INTERVAL 7 DAY THEN Monto ELSE 0 END) AS ultimos_7_dias,
+          SUM(CASE WHEN Fecha_Pedido <  NOW() - INTERVAL 7 DAY
+                    AND Fecha_Pedido >= NOW() - INTERVAL 14 DAY THEN Monto ELSE 0 END) AS semana_anterior
+        FROM Pedido
+        WHERE Estado = 'pagado'
+        """
+    )
+
+@app.get("/consultas/19-top-clientes")
+def consulta_19_top_clientes(limite: int = 3):
+    return run_query(
+        """
+        SELECT cl.Nombre, cl.Correo, SUM(pe.Monto) AS gasto_total
+        FROM Cliente cl
+        JOIN Pedido pe ON cl.idCliente = pe.idCliente
+        WHERE pe.Estado = 'pagado'
+        GROUP BY cl.idCliente, cl.Nombre, cl.Correo
+        ORDER BY gasto_total DESC
+        LIMIT %s
+        """,
+        (limite,),
+    )
+
+@app.get("/consultas/20-buscar-producto")
+def consulta_20_buscar_producto(texto: str):
+    return run_query(
+        """
+        SELECT p.idProducto, p.Nombre, p.Precio, c.Nombre AS categoria
+        FROM Producto p
+        JOIN Categoria c ON p.idCategoria = c.idCategoria
+        WHERE p.Nombre LIKE CONCAT('%%', %s, '%%')
+        """,
+        (texto,),
+    )
