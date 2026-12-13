@@ -15,6 +15,7 @@ El proyecto se ejecuta en `localhost` mediante Docker Compose con los siguientes
 ```bash
 docker-compose up -d --build
 
+tablas utilizadas: 
 erDiagram
     CLIENTE ||--o{ PEDIDO : "realiza"
     EMPLEADO ||--o{ PEDIDO : "atiende"
