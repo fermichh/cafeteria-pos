@@ -6,9 +6,7 @@ import pymysql
 from pymysql.cursors import DictCursor
 
 app = FastAPI(
-    title="API Cafeteria POS",
-    description="API REST para gestion de base de datos de cafeteria (CRUD + 10 consultas clave)",
-    version="1.0.0",
+    title="API Cafeteria POS"
 )
 
 DB_HOST = os.getenv("DB_HOST", "db")
