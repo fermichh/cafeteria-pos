@@ -67,7 +67,7 @@ INSERT INTO Producto (idCategoria, Nombre, Precio, Stock) VALUES
 (6, 'Mix de Nueces', 32.00, 0);
 
 INSERT INTO Pedido (idCliente, idEmpleado, idProducto, Cantidad, Monto, Fecha_Pedido, Estado) VALUES
-(1, 2, 1, 56.00, NOW(), 'pendiente'),
+(1, 2, 1, 1, 56.00, NOW(), 'pendiente'),
 (1, 4, 25, 2, 150.00, NOW(), 'pendiente'),
 (4, 4, 4, 3, 144.00, NOW(), 'pendiente'),
 (13, 2, 24, 2, 84.00, NOW(), 'pendiente'),
