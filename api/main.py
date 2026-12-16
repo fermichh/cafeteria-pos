@@ -503,8 +503,11 @@ def consulta_09_productos_sin_ventas():
         SELECT pr.idProducto, pr.Nombre, c.Nombre AS categoria
         FROM Producto pr
         JOIN Categoria c ON pr.idCategoria = c.idCategoria
-        LEFT JOIN DetallePedido d ON pr.idProducto = d.idProducto
-        WHERE d.idDetalle IS NULL
+        WHERE pr.idProducto NOT IN (
+            SELECT DISTINCT d.idProducto
+            FROM DetallePedido d
+            JOIN Pedido pe ON d.idPedido = pe.idPedido
+            WHERE pe.Estado = 'pagado'
         """
     )
 
